@@ -1,0 +1,18 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - echo Logging in to Amazon ECR...
+      - aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 318323257450.dkr.ecr.us-east-1.amazonaws.com
+      - COMMIT_HASH=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+  build:
+    commands:
+      - docker build -t techmart-product ./product
+      - docker tag techmart-product:latest 318323257450.dkr.ecr.us-east-1.amazonaws.com/techmart-product:$COMMIT_HASH
+      - docker push 318323257450.dkr.ecr.us-east-1.amazonaws.com/techmart-product:$COMMIT_HASH
+  post_build:
+    commands:
+      - printf '[{"name":"product","imageUri":"%s"}]' 318323257450.dkr.ecr.us-east-1.amazonaws.com/techmart-product:$COMMIT_HASH > imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json
